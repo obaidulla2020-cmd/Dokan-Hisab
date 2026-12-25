@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>দোকানের হিসাব, লাভ-লস ও বাকি খাতা</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container { max-width: 1050px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 20px 24px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.15);
+    }
+
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { font-size: 0.9rem; opacity: 0.9; margin-top: 2px; }
+
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .shop-name-input {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .shop-name-input::placeholder { color: rgba(255,255,255,0.75); }
+
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-light { background: #fff; color: var(--primary); }
+    .btn-light:hover { background: #e0e7ff; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #991b1b; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-sm { padding: 4px 10px; font-size: 0.8rem; border-radius: 6px; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .stat-card h3 { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .stat-card .value { font-size: 1.5rem; font-weight: 700; }
+    .stat-card.profit .value { color: var(--success); }
+    .stat-card.loss .value { color: var(--danger); }
+    .stat-card.baki .value { color: var(--warning); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .section-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; color: #1e293b; display: flex; justify-content: space-between; align-items: center; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+    input, select {
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15); }
+
+    /* Bar Chart */
+    .chart-box { display: flex; flex-direction: column; gap: 14px; justify-content: center; height: 100%; }
+    .bar-row { display: flex; flex-direction: column; gap: 4px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; }
+    .bar-track { width: 100%; height: 22px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .filter-tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge-cash { background: var(--success-bg); color: var(--success); }
+    .badge-baki { background: var(--warning-bg); color: var(--warning); }
+
+    .expense-box {
+      display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header { background: #1e3a8a !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="displayShopName">আমার মুদিখানা দোকান</h1>
+        <p>সহজ লাভ-লস, দৈনিক বিক্রি ও বাকির হিসাব টুল (অফলাইনে কাজ করে)</p>
+      </div>
+      <div class="header-actions no-print">
+        <input type="text" id="shopNameInput" class="shop-name-input" placeholder="দোকানের নাম লিখুন..." oninput="updateShopName()">
+        <button class="btn btn-light" onclick="exportCSV()">📥 Excel/CSV ডাউনলোড</button>
+        <button class="btn btn-light" onclick="window.print()">🖨️ প্রিন্ট / PDF</button>
+      </div>
+    </header>
+
+    <div class="summary-grid">
+      <div class="card stat-card">
+        <h3>মোট বিক্রি</h3>
+        <div class="value" id="totalSale">₹ ০</div>
+      </div>
+      <div class="card stat-card">
+        <h3>মোট কেনা দাম ও খরচ</h3>
+        <div class="value" id="totalCost">₹ ০</div>
+      </div>
+      <div class="card stat-card baki">
+        <h3>মোট বাকি (পাওনা)</h3>
+        <div class="value" id="totalBaki">₹ ০</div>
+      </div>
+      <div class="card stat-card" id="netProfitCard">
+        <h3 id="netProfitLabel">আসল লাভ (Net Profit)</h3>
+        <div class="value" id="netProfit">₹ ০</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Form -->
+      <div class="card no-print">
+        <div class="section-title">নতুন বিক্রি বা বাকি যোগ করুন</div>
+        <form id="entryForm" onsubmit="addEntry(event)">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>পণ্যের নাম / কাস্টমারের নাম</label>
+              <input type="text" id="itemName" placeholder="যেমন: চাল (১০ কেজি) বা রহিম ভাই" required>
+            </div>
+            <div class="form-group">
+              <label>হিসাবের ধরন</label>
+              <select id="entryType" onchange="togglePaidField()">
+                <option value="cash">নগদ বিক্রি</option>
+                <option value="baki">বাকি বিক্রি</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>তারিখ</label>
+              <input type="date" id="entryDate" required>
+            </div>
+            <div class="form-group">
+              <label>বিক্রির দাম (₹)</label>
+              <input type="number" id="sellPrice" min="0" step="any" placeholder="০" required>
+            </div>
+            <div class="form-group">
+              <label>কেনা দাম (₹)</label>
+              <input type="number" id="costPrice" min="0" step="any" placeholder="০" required>
+            </div>
+            <div class="form-group full" id="paidGroup" style="display:none;">
+              <label>নগদ জমা দিয়েছে (₹) — বাকি না দিলে ০ রাখুন</label>
+              <input type="number" id="paidAmount" min="0" step="any" value="0">
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;">➕ হিসাব যোগ করুন</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="expense-box">
+          <label for="dailyExpense" style="white-space:nowrap;">দৈনিক অন্যান্য খরচ (₹):</label>
+          <input type="number" id="dailyExpense" min="0" step="any" value="50" oninput="saveAndRender()" style="max-width:130px;">
+        </div>
+      </div>
+
+      <!-- Visual Bar Chart -->
+      <div class="card">
+        <div class="section-title">আর্থিক চিত্র (এক নজরে)</div>
+        <div class="chart-box">
+          <div class="bar-row">
+            <div class="bar-label"><span>মোট বিক্রি</span><span id="chartSaleVal">₹ ০</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barSale" style="width:0%; background:#2563eb;"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>মোট কেনা দাম + খরচ</span><span id="chartCostVal">₹ ০</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barCost" style="width:0%; background:#64748b;"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>মোট বাকি (পাওনা)</span><span id="chartBakiVal">₹ ০</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barBaki" style="width:0%; background:#d97706;"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span id="chartProfitTitle">আসল লাভ</span><span id="chartProfitVal">₹ ০</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barProfit" style="width:0%; background:#16a34a;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ledger Table -->
+    <div class="card">
+      <div class="filter-bar">
+        <div class="section-title" style="margin-bottom:0;">বিক্রি ও বাকির তালিকা</div>
+        <div class="filter-tabs no-print">
+          <button class="tab-btn active" onclick="setFilter('all', this)">সব হিসাব</button>
+          <button class="tab-btn" onclick="setFilter('cash', this)">নগদ</button>
+          <button class="tab-btn" onclick="setFilter('baki', this)">শুধু বাকি</button>
+          <button class="btn btn-outline btn-sm" onclick="clearAllData()" style="color:#b91c1c;">সব মুছুন</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>বিবরণ / কাস্টমার</th>
+              <th>ধরন</th>
+              <th>বিক্রি (₹)</th>
+              <th>কেনা (₹)</th>
+              <th>লাভ (₹)</th>
+              <th>বাকি (₹)</th>
+              <th class="no-print">অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dokan_hisab_data_v1';
+
+    let state = {
+      shopName: 'আমার মুদিখানা দোকান',
+      dailyExpense: 50,
+      filter: 'all',
+      entries: [
+        { id: 1, date: new Date().toISOString().split('T')[0], name: 'চাল (১০ কেজি)', type: 'cash', sell: 600, cost: 520, paid: 600 },
+        { id: 2, date: new Date().toISOString().split('T')[0], name: 'সয়াবিন তেল (৫ লিটার) - রহিম ভাই', type: 'baki', sell: 600, cost: 540, paid: 450 },
+        { id: 3, date: new Date().toISOString().split('T')[0], name: 'চিনি, ডাল ও মশলা', type: 'cash', sell: 400, cost: 330, paid: 400 }
+      ]
+    };
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { state = JSON.parse(saved); } catch (e) {}
+      }
+      document.getElementById('shopNameInput').value = state.shopName || '';
+      document.getElementById('displayShopName').textContent = state.shopName || 'আমার মুদিখানা দোকান';
+      document.getElementById('dailyExpense').value = state.dailyExpense ?? 0;
+      document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+      render();
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateShopName() {
+      const val = document.getElementById('shopNameInput').value.trim();
+      state.shopName = val || 'আমার মুদিখানা দোকান';
+      document.getElementById('displayShopName').textContent = state.shopName;
+      saveData();
+    }
+
+    function togglePaidField() {
+      const type = document.getElementById('entryType').value;
+      document.getElementById('paidGroup').style.display = type === 'baki' ? 'flex' : 'none';
+    }
+
+    function addEntry(e) {
+      e.preventDefault();
+      const name = document.getElementById('itemName').value.trim();
+      const type = document.getElementById('entryType').value;
+      const date = document.getElementById('entryDate').value;
+      const sell = parseFloat(document.getElementById('sellPrice').value) || 0;
+      const cost = parseFloat(document.getElementById('costPrice').value) || 0;
+      const paid = type === 'baki' ? (parseFloat(document.getElementById('paidAmount').value) || 0) : sell;
+
+      state.entries.unshift({
+        id: Date.now(),
+        date,
+        name,
+        type,
+        sell,
+        cost,
+        paid: Math.min(paid, sell)
+      });
+
+      document.getElementById('entryForm').reset();
+      document.getElementById('entryDate').value = date;
+      togglePaidField();
+      saveAndRender();
+    }
+
+    function markPaid(id) {
+      const item = state.entries.find(x => x.id === id);
+      if (item) {
+        item.paid = item.sell;
+        item.type = 'cash';
+        saveAndRender();
+      }
+    }
+
+    function deleteEntry(id) {
+      if (confirm('এই হিসাবটি মুছে ফেলতে চান?')) {
+        state.entries = state.entries.filter(x => x.id !== id);
+        saveAndRender();
+      }
+    }
+
+    function clearAllData() {
+      if (confirm('আপনি কি নিশ্চিত যে সব হিসাব মুছে ফেলতে চান?')) {
+        state.entries = [];
+        saveAndRender();
+      }
+    }
+
+    function setFilter(f, btn) {
+      state.filter = f;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function saveAndRender() {
+      state.dailyExpense = parseFloat(document.getElementById('dailyExpense').value) || 0;
+      saveData();
+      render();
+    }
+
+    function formatMoney(num) {
+      return '₹ ' + Number(num).toLocaleString('bn-IN', { maximumFractionDigits: 2 });
+    }
+
+    function render() {
+      let totalSale = 0;
+      let totalItemCost = 0;
+      let totalBaki = 0;
+
+      state.entries.forEach(e => {
+        totalSale += e.sell;
+        totalItemCost += e.cost;
+        totalBaki += Math.max(0, e.sell - e.paid);
+      });
+
+      const totalCostAll = totalItemCost + (state.dailyExpense || 0);
+      const netProfit = totalSale - totalCostAll;
+
+      document.getElementById('totalSale').textContent = formatMoney(totalSale);
+      document.getElementById('totalCost').textContent = formatMoney(totalCostAll);
+      document.getElementById('totalBaki').textContent = formatMoney(totalBaki);
+      document.getElementById('netProfit').textContent = formatMoney(Math.abs(netProfit));
+
+      const npCard = document.getElementById('netProfitCard');
+      const npLabel = document.getElementById('netProfitLabel');
+      const chartProfitTitle = document.getElementById('chartProfitTitle');
+      const barProfit = document.getElementById('barProfit');
+
+      if (netProfit >= 0) {
+        npCard.className = 'card stat-card profit';
+        npLabel.textContent = 'আসল লাভ (Net Profit)';
+        chartProfitTitle.textContent = 'আসল লাভ';
+        barProfit.style.background = '#16a34a';
+      } else {
+        npCard.className = 'card stat-card loss';
+        npLabel.textContent = 'লস (Net Loss)';
+        chartProfitTitle.textContent = 'লস';
+        barProfit.style.background = '#dc2626';
+      }
+
+      // Update chart
+      const maxVal = Math.max(totalSale, totalCostAll, totalBaki, Math.abs(netProfit), 1);
+      document.getElementById('chartSaleVal').textContent = formatMoney(totalSale);
+      document.getElementById('chartCostVal').textContent = formatMoney(totalCostAll);
+      document.getElementById('chartBakiVal').textContent = formatMoney(totalBaki);
+      document.getElementById('chartProfitVal').textContent = formatMoney(Math.abs(netProfit));
+
+      document.getElementById('barSale').style.width = (totalSale / maxVal * 100) + '%';
+      document.getElementById('barCost').style.width = (totalCostAll / maxVal * 100) + '%';
+      document.getElementById('barBaki').style.width = (totalBaki / maxVal * 100) + '%';
+      barProfit.style.width = (Math.abs(netProfit) / maxVal * 100) + '%';
+
+      // Render table
+      const tbody = document.getElementById('ledgerBody');
+      tbody.innerHTML = '';
+
+      const filtered = state.entries.filter(e => {
+        if (state.filter === 'all') return true;
+        if (state.filter === 'cash') return e.sell - e.paid <= 0;
+        if (state.filter === 'baki') return e.sell - e.paid > 0;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b; padding:20px;">কোনো হিসাব পাওয়া যায়নি</td></tr>';
+        return;
+      }
+
+      filtered.forEach(e => {
+        const baki = Math.max(0, e.sell - e.paid);
+        const profit = e.sell - e.cost;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${e.date}</td>
+          <td><strong>${e.name}</strong></td>
+          <td><span class="badge ${baki > 0 ? 'badge-baki' : 'badge-cash'}">${baki > 0 ? 'বাকি' : 'নগদ'}</span></td>
+          <td>₹ ${e.sell}</td>
+          <td>₹ ${e.cost}</td>
+          <td style="color:${profit >= 0 ? '#15803d' : '#b91c1c'}; font-weight:600;">₹ ${profit}</td>
+          <td style="color:${baki > 0 ? '#b45309' : '#64748b'}; font-weight:600;">₹ ${baki}</td>
+          <td class="no-print">
+            ${baki > 0 ? `<button class="btn btn-success btn-sm" onclick="markPaid(${e.id})">পরিশোধ</button>` : ''}
+            <button class="btn btn-danger btn-sm" onclick="deleteEntry(${e.id})">মুছুন</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportCSV() {
+      const headers = ['তারিখ', 'বিবরণ/কাস্টমার', 'ধরন', 'বিক্রি (₹)', 'কেনা (₹)', 'লাভ (₹)', 'জমা (₹)', 'বাকি (₹)'];
+      const rows = state.entries.map(e => {
+        const baki = Math.max(0, e.sell - e.paid);
+        const profit = e.sell - e.cost;
+        return [e.date, `"${e.name.replace(/"/g, '""')}"`, baki > 0 ? 'বাকি' : 'নগদ', e.sell, e.cost, profit, e.paid, baki].join(',');
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.shopName}_হিসাব.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
